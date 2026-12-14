@@ -1,0 +1,1 @@
+"""Authenticated image annotation service."""

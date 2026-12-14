@@ -1,0 +1,15 @@
+# Operator must resolve an official Ascend image matching the target driver,
+# firmware, CANN, Python, PyTorch and torch_npu compatibility matrix first.
+ARG ASCEND_RUNTIME_IMAGE
+FROM ${ASCEND_RUNTIME_IMAGE}
+WORKDIR /app
+COPY yolo-annotator/backend/requirements.txt .
+COPY biaojie-v2-deploy/app/runtime-wheels/ /wheels/
+RUN cd /wheels && sha256sum -c SHA256SUMS \
+    && pip install --no-index --find-links=/wheels --require-hashes -r /wheels/requirements-runtime.lock \
+    && pip check
+COPY yolo-annotator/backend/app ./app
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+ENV HOME=/tmp/annotator YOLO_CONFIG_DIR=/tmp/ultralytics
+USER 10001:10001
+CMD ["python","-m","app.training_worker","--role","trainer"]

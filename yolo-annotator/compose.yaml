@@ -1,0 +1,68 @@
+name: biaojie
+
+x-backend: &backend
+  image: ${IMAGE_REGISTRY:-}biaojie-backend:${IMAGE_TAG:-1.0.1-20261103}
+  platform: ${IMAGE_PLATFORM:-linux/amd64}
+  restart: unless-stopped
+  environment: &backend-env
+    APP_ENV: production
+    POSTGRES_HOST: ${POSTGRES_HOST:?Set external POSTGRES_HOST in .env}
+    POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+    POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+    POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+    POSTGRES_SCHEMA: ${POSTGRES_SCHEMA:-public}
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    STORAGE_BACKEND: s3
+    STORAGE_ROOT: /data/storage
+    STAGING_ROOT: /data/staging
+    TASK_MODE: celery
+    REDIS_URL: ${REDIS_URL:?Set external REDIS_URL in .env}
+    S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:?Set Tianyi S3 endpoint}
+    S3_BUCKET: ${S3_BUCKET:?Set S3_BUCKET}
+    S3_REGION: ${S3_REGION:-us-east-1}
+    S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?Set S3_ACCESS_KEY_ID}
+    S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?Set S3_SECRET_ACCESS_KEY}
+    CLOUD_PREFIX: ${CLOUD_PREFIX:-}
+    PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?Set PUBLIC_ORIGIN including https and external port}
+    SESSION_COOKIE_SECURE: "true"
+    SESSION_TTL_HOURS: "24"
+    BOOTSTRAP_ADMIN_USERNAME: ${BOOTSTRAP_ADMIN_USERNAME:-admin}
+    BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:?Set a bootstrap password of at least 12 characters}
+  volumes:
+    - appdata:/data
+
+services:
+  api:
+    <<: *backend
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+  worker:
+    <<: *backend
+    command: ["celery", "-A", "app.tasks.celery_app", "worker", "--loglevel=info", "--concurrency=2"]
+    depends_on:
+      api:
+        condition: service_healthy
+    stop_grace_period: 2m
+  beat:
+    <<: *backend
+    command: ["celery", "-A", "app.tasks.celery_app", "beat", "--loglevel=info", "--schedule=/data/celerybeat-schedule"]
+    depends_on:
+      api:
+        condition: service_healthy
+  web:
+    image: ${IMAGE_REGISTRY:-}biaojie-web:${IMAGE_TAG:-1.0.1-20261103}
+    platform: ${IMAGE_PLATFORM:-linux/amd64}
+    restart: unless-stopped
+    ports:
+      - "${HTTPS_PORT:-8443}:443"
+    volumes:
+      - "${TLS_CERT_DIR:-./deploy/certs}:/etc/nginx/certs:ro"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  appdata:

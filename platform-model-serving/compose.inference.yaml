@@ -1,0 +1,64 @@
+x-inference-env: &inference-env
+  INFERENCE_GATEWAY_ORIGIN: "http://${HTTP_BIND_IP:?Set server intranet IP}:28081"
+
+x-training-env: &training-env
+  <<: *inference-env
+  NPU_DEVICE_IDS: "0"
+
+services:
+  api:
+    image: biaojie-api:2.1.1-serving
+    environment: *training-env
+  worker:
+    image: biaojie-api:2.1.1-serving
+    environment: *training-env
+  beat:
+    image: biaojie-api:2.1.1-serving
+    environment: *training-env
+  web:
+    image: biaojie-web:2.1.1-serving
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/index.html"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+  trainer-0:
+    image: platform-inference-worker:2.1.1-910b
+    environment: *training-env
+  exporter:
+    image: platform-inference-worker:2.1.1-910b
+    environment: *training-env
+  trainer-1:
+    profiles: !override ["reserved-card-1"]
+    devices: !reset []
+    entrypoint: ["/bin/false"]
+    restart: "no"
+  inference-gateway:
+    extends:
+      file: compose.training.yaml
+      service: api
+    image: biaojie-api:2.1.1-serving
+    environment: *inference-env
+    depends_on: !reset {}
+    command: ["uvicorn", "app.inference_gateway:app", "--host", "0.0.0.0", "--port", "8000", "--no-proxy-headers"]
+    ports:
+      - "${HTTP_BIND_IP:?Set server intranet IP}:28081:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/v1/health',timeout=3)"]
+  inference-worker:
+    extends:
+      file: compose.training.yaml
+      service: trainer-1
+    image: platform-inference-worker:2.1.1-910b
+    environment:
+      <<: *inference-env
+      TRAIN_DEVICE_ID: ""
+      INFERENCE_DEVICE_ID: "1"
+      ASCEND_RT_VISIBLE_DEVICES: "0"
+    depends_on: !reset {}
+    command: ["python", "-m", "app.inference_worker"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import time; from pathlib import Path; assert time.time()-Path('/tmp/inference-worker.heartbeat').stat().st_mtime < 30"]
+      interval: 5s
+      timeout: 3s
+      retries: 12

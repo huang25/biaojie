@@ -1,0 +1,19 @@
+name: biaojie-redis
+services:
+  redis:
+    image: ${REDIS_IMAGE:?Run ../scripts/lock-images.py and source images.env}
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set Redis password}
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?Set Redis password}
+    entrypoint: ["/bin/sh", "/config/start.sh"]
+    ports:
+      - "${REDIS_BIND_IP:-127.0.0.1}:${REDIS_PORT:-6379}:6379"
+    volumes:
+      - "${REDIS_DATA_DIR:-./data}:/data"
+      - "./start.sh:/config/start.sh:ro"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 30

@@ -1,0 +1,23 @@
+name: biaojie-pg
+services:
+  postgres:
+    image: ${POSTGRES_IMAGE:?Run ../scripts/lock-images.py and source images.env}
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?Set administrator password}
+      POSTGRES_DB: ${POSTGRES_DB:-annotator}
+      PG_APP_USER: ${POSTGRES_USER:-appuser}
+      PG_APP_PASSWORD: ${POSTGRES_PASSWORD:?Set application password}
+      PG_APP_SCHEMA: ${POSTGRES_SCHEMA:-annotate}
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    ports:
+      - "${POSTGRES_BIND_IP:-127.0.0.1}:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - "${POSTGRES_DATA_DIR:-./data}:/var/lib/postgresql/data"
+      - "./init-app.sql:/docker-entrypoint-initdb.d/10-app.sql:ro"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 30

@@ -1,0 +1,61 @@
+name: biaojie-v2
+x-backend: &backend
+  image: ${API_IMAGE:-biaojie-api:2.0.0}
+  restart: unless-stopped
+  env_file: .env
+  environment: &environment
+    APP_ENV: production
+    TASK_MODE: celery
+    STORAGE_BACKEND: s3
+    STORAGE_ROOT: /data/storage
+    STAGING_ROOT: /data/staging
+    TRAINING_ROOT: /training
+    STORAGE_MASTER_KEY_FILE: /run/secrets/storage-master.key
+    TRAINING_ENABLED: ${TRAINING_ENABLED:-false}
+    TRAINING_RUNTIME_REPORT: /runtime/report.json
+    SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+  volumes:
+    - "${APP_DATA_DIR:?Set absolute APP_DATA_DIR}:/data"
+    - "${TRAINING_DATA_DIR:?Set absolute TRAINING_DATA_DIR}:/training"
+    - "${STORAGE_MASTER_KEY_FILE:?Set existing master key path}:/run/secrets/storage-master.key:ro"
+    - "${RUNTIME_REPORT_DIR:?Set existing runtime report directory}:/runtime:ro"
+services:
+  api:
+    <<: *backend
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips=*"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health',timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+  worker:
+    <<: *backend
+    command: ["celery", "-A", "app.tasks.celery_app", "worker", "--loglevel=info", "--concurrency=2"]
+    depends_on:
+      api:
+        condition: service_healthy
+    stop_grace_period: 2m
+  beat:
+    <<: *backend
+    command: ["celery", "-A", "app.tasks.celery_app", "beat", "--loglevel=info", "--schedule=/data/celerybeat-schedule"]
+    depends_on:
+      api:
+        condition: service_healthy
+  exporter:
+    <<: *backend
+    image: ${EXPORTER_IMAGE:-biaojie-exporter:2.0.0}
+    command: ["python", "-m", "app.training_worker", "--role", "exporter"]
+    depends_on:
+      api:
+        condition: service_healthy
+    profiles: ["training"]
+  web:
+    image: ${WEB_IMAGE:-biaojie-web:2.0.0}
+    restart: unless-stopped
+    ports:
+      - "${HTTP_BIND_IP:-0.0.0.0}:${HTTP_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy

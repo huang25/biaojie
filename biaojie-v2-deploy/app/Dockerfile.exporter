@@ -1,0 +1,13 @@
+ARG API_IMAGE=biaojie-api:2.0.0
+FROM ${API_IMAGE}
+USER root
+ARG ULTRALYTICS_VERSION
+ARG ONNX_VERSION
+ARG ONNXRUNTIME_VERSION
+ARG TORCH_VERSION=2.9.0
+ARG TORCHVISION_VERSION=0.24.0
+RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 && rm -rf /var/lib/apt/lists/*
+RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu "torch==$TORCH_VERSION" "torchvision==$TORCHVISION_VERSION"
+RUN test -n "$ULTRALYTICS_VERSION" && test -n "$ONNX_VERSION" && test -n "$ONNXRUNTIME_VERSION" \
+    && pip install --no-cache-dir "ultralytics==$ULTRALYTICS_VERSION" "onnx==$ONNX_VERSION" "onnxruntime==$ONNXRUNTIME_VERSION"
+USER 10001

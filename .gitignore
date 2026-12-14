@@ -1,0 +1,46 @@
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+
+# Local dependencies, build output, and runtime data
+.idea/
+.venv/
+venv/
+node_modules/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+*.tsbuildinfo
+dist/
+var/
+backups/
+*.db
+*.sqlite
+*.sqlite3
+*.log
+playwright-report/
+test-results/
+
+# Test code is kept locally
+tests/
+__tests__/
+test_*.py
+test-*.py
+test-*.sh
+*.test.ts
+*.test.tsx
+*.spec.ts
+*.spec.tsx
+playwright.config.ts
+
+# Historical deployment bundles containing test code
+/deployments/ascend-compose-training-20261108.tar.gz*
+/deployments/ascend-device-isolation-fix-20261108.tar.gz*
+/deployments/ascend-export-parity-fix-20261108.tar.gz*
+/deployments/ascend-training-loss-fix-20261108.tar.gz*
+/deployments/compose-image-check-fix-20261108.tar.gz*

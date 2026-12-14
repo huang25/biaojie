@@ -1,0 +1,35 @@
+{
+  "resolved_at": "2026-11-06T01:14:34.513823+00:00",
+  "images": {
+    "POSTGRES_IMAGE": {
+      "tag": "docker.io/library/postgres:17",
+      "index_digest": "sha256:748a18a54d3842d43bc156f0840d78029b8d349e0feca98c12b9c4ce3404a6b3",
+      "platform": "linux/amd64",
+      "image": "docker.io/library/postgres@sha256:996e9dc583ba9f0265a2c75547a9c95fb22c251e394749cab205a0a00e1856a1"
+    },
+    "REDIS_IMAGE": {
+      "tag": "docker.io/library/redis:7.2",
+      "index_digest": "sha256:5b816bb37d9707a70f10ef5002ecf8ee431750d397010fc4314c93dca887962f",
+      "platform": "linux/amd64",
+      "image": "docker.io/library/redis@sha256:b690ae83413c6051e087c9fb92a420b002e820a9fe434ef6e266d612e3915306"
+    },
+    "PYTHON_IMAGE": {
+      "tag": "docker.io/library/python:3.11-slim",
+      "index_digest": "sha256:65bd3d9f1d7fa268dd1909973ba7eb4bdf41f6dcf2cfbe76ba9528b170f3fd79",
+      "platform": "linux/amd64",
+      "image": "docker.io/library/python@sha256:b701198cb708b68d9413ca67d6311bd97c9389a2c5fe4da0511fc652642366cd"
+    },
+    "NODE_IMAGE": {
+      "tag": "docker.io/library/node:22-alpine",
+      "index_digest": "sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202",
+      "platform": "linux/amd64",
+      "image": "docker.io/library/node@sha256:947e5454e08bfe0b8ddda604915ad76275276c774f47da90d0137252c793a778"
+    },
+    "NGINX_IMAGE": {
+      "tag": "docker.io/library/nginx:1.28-alpine",
+      "index_digest": "sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236",
+      "platform": "linux/amd64",
+      "image": "docker.io/library/nginx@sha256:0dcc88822d45581e65ae329f8be769762bf628d3b2bb7d2a077d4aa5c98b30e3"
+    }
+  }
+}
